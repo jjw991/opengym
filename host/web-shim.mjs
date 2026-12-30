@@ -13,6 +13,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = +(process.env.WEB_PORT || 4200);
@@ -20,6 +21,27 @@ const API = new URL(process.env.API_TARGET || 'http://127.0.0.1:4201');
 const DIST = path.join(ROOT, 'frontend', 'dist');
 const MEDIA = path.join(ROOT, 'media');
 const SECURE = /^https:/i.test(process.env.ORIGIN || '') ? ' Secure;' : '';
+
+/* ---------- shared PIN (optional) ----------
+ * FAMILY_PIN_MODULE in ..\.env names a program outside this repo that several sites share. When it's set it replaces
+ * the built-in gate below, and if it can't be loaded everything stays locked. Nothing secret belongs in this file. */
+const SHARED = (process.env.FAMILY_PIN_MODULE || '').trim();
+let shared = null;
+if (SHARED) {
+  try {
+    const m = createRequire(import.meta.url)(SHARED);
+    shared = {
+      gate: m.createGate({ title: 'openGym', head: '<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/icon-180.png">' }),
+      withoutCookie: m.withoutCookie
+    };
+  } catch (e) {
+    console.error('[pin] the shared PIN code did not load, so everything is locked:', e.message);
+    shared = {
+      gate: (req, res) => { res.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end('{"error":"pin not available"}'); return false; },
+      withoutCookie: c => c
+    };
+  }
+}
 
 /* ---------- PIN gate config ---------- */
 const PIN = (process.env.ACCESS_PIN || '').trim();
@@ -171,6 +193,8 @@ function serveStatic(req, res, pathname) {
 /* ---------- /api proxy ---------- */
 function proxy(req, res) {
   const headers = { ...req.headers };
+  // The API has its own sign-in. It never needs the one shared with other sites.
+  if (shared && headers.cookie) { headers.cookie = shared.withoutCookie(headers.cookie); if (!headers.cookie) delete headers.cookie; }
   headers['x-real-ip'] = clientIp(req);
   headers['x-forwarded-for'] = [req.headers['x-forwarded-for'], req.socket.remoteAddress].filter(Boolean).join(', ');
   headers['x-forwarded-proto'] = req.headers['x-forwarded-proto'] || (SECURE ? 'https' : 'http');
@@ -195,8 +219,10 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
     return res.end('{"ok":true}');
   }
-  if (PIN && pathname === '/__pin' && req.method === 'POST') return handlePin(req, res);
-  if (!unlocked(req) && !OPEN.has(pathname)) {
+  if (shared) {
+    if (!OPEN.has(pathname) && !shared.gate(req, res)) return;
+  } else if (PIN && pathname === '/__pin' && req.method === 'POST') return handlePin(req, res);
+  else if (!unlocked(req) && !OPEN.has(pathname)) {
     if (pathname.startsWith('/api/')) {
       res.writeHead(401, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       return res.end('{"error":"pin required"}');
@@ -206,4 +232,4 @@ http.createServer((req, res) => {
   if (pathname.startsWith('/api/')) return proxy(req, res);
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405); return res.end(); }
   serveStatic(req, res, pathname);
-}).listen(PORT, () => console.log(`opengym web shim on :${PORT} → api ${API.origin}${PIN ? ' (PIN gate on)' : ''}`));
+}).listen(PORT, () => console.log(`opengym web shim on :${PORT} → api ${API.origin}${shared ? ' (shared PIN)' : PIN ? ' (PIN gate on)' : ''}`));

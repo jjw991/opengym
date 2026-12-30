@@ -42,8 +42,8 @@ if (-not (Test-Path $Env)) {
   Write-Host "Created $Env from env.example. Set ACCESS_PIN in it, then re-run." -ForegroundColor Yellow
   exit 1
 }
-$pin = (Select-String -Path $Env -Pattern '^\s*ACCESS_PIN=(.*)$' | Select-Object -First 1).Matches.Groups[1].Value.Trim()
-if (-not $pin) { Write-Host "ACCESS_PIN is empty in $Env - set it, then re-run." -ForegroundColor Yellow; exit 1 }
+$pin = Select-String -Path $Env -Pattern '^\s*(ACCESS_PIN|FAMILY_PIN_MODULE)=\s*\S' | Select-Object -First 1
+if (-not $pin) { Write-Host "Neither ACCESS_PIN nor FAMILY_PIN_MODULE is set in $Env - set one, then re-run." -ForegroundColor Yellow; exit 1 }
 
 New-Item -ItemType Directory -Force (Join-Path $App 'data'), (Join-Path $PSScriptRoot 'logs') | Out-Null
 
