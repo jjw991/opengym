@@ -9,7 +9,7 @@ Everything here runs from an **Administrator PowerShell**, because the PM2 daemo
 | Config | `app\.env` (gitignored: RP_ID, ORIGIN, ACCESS_PIN, ADMIN_UIDS, INVITE_ONLY, ...) |
 | PM2 apps | `opengym-api` :4201, `opengym-web` :4200 (`host\ecosystem.config.cjs`) |
 | Public URL | `https://gym.jordanwallace.me`, via the tunnel ingress in `~\.cloudflared\config.yml` |
-| Boot + watchdog | `homedash\scripts\ensure-homedash.ps1` guards homedash and both openGym apps (tasks `HomeDash-PM2-Startup` and `HomeDash-Watchdog`). Log: `homedash\logs\ensure-homedash.log` |
+| Boot + watchdog | `portal\tools\watchdog\ensure-sites.ps1` guards every site, both openGym apps included (tasks `HomeDash-PM2-Startup` and `HomeDash-Watchdog`). Log: `portal\private\watchdog\watchdog.log`, missing when all is well |
 | Nightly backup | task `openGym-Backup` at 01:30 → `host\backup.ps1` → `opengym\backups\opengym-YYYY-MM-DD.zip`, keeps 30. Log: `host\logs\backup.log` |
 | Log rotation | `pm2-logrotate` module: 10 MB per file, keeps 7, gzip, also rotates daily |
 
