@@ -1,0 +1,48 @@
+/* Routine editor at 1000px and up: the routine on the left, this panel fixed on the right.
+   Only RoutineEdit uses these classes, and only when the screen is wide. */
+.redit{--side:min(520px,50%);padding-right:calc(var(--side) + 16px)}
+#app .redit .list{display:flex;flex-direction:column}
+.rside{
+  position:fixed;top:40px;right:max(var(--pad),calc(50% - 524px));
+  width:min(516px,calc(50% - 16px));height:calc(100vh - 168px);
+  display:flex;flex-direction:column;gap:12px;
+}
+body.resting .rside{height:calc(100vh - 236px)}   /* clear of the rest timer */
+.rside .card{margin:0}
+
+.rside-map{flex:none;display:flex;align-items:center;gap:16px;padding:12px 16px}
+.rside-map .bodymap{flex:none;width:170px}
+.rside-map .bm-v{max-height:130px}
+.rside-map .bm-ph{height:130px}
+.rside-map .grow{flex:1;min-width:0}
+.rside-map h2{margin-bottom:8px}
+
+.rside-pick{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 14px 0}
+.rside-pick *{scrollbar-width:thin;scrollbar-color:var(--surface-3) transparent}
+.rside-pick h3{font-size:17px;font-weight:600;letter-spacing:-.012em;margin-bottom:10px}
+.rside-pick .input{padding-top:10px;padding-bottom:10px;font-size:15px}
+/* no swiping with a mouse, so the filters wrap instead of scrolling sideways */
+.rside-pick .chips{flex:none;flex-wrap:wrap;gap:5px;max-height:64px;overflow:hidden auto;scrollbar-width:thin}
+.rside-pick .chips::-webkit-scrollbar{display:block}
+.rside-pick .chip{padding:5px 10px;font-size:13px;background:var(--surface-2)}
+.rside-pick .chip.on{background:var(--acc)}
+.rside-pick .list{flex:1;min-height:0;overflow-y:auto;gap:2px;overscroll-behavior:contain}
+.rside-pick .item{flex:none;min-height:52px;padding:5px 8px;cursor:pointer}
+.rside-pick .item:hover{background:var(--surface-2)}
+.rside-pick .thumb{width:42px;height:42px}
+.rside-pick .btn{flex:none;margin-bottom:6px;padding:7px;font-size:15px}
+.rside-added{
+  position:absolute;left:14px;right:14px;bottom:10px;padding:10px 14px;border-radius:var(--r);
+  background:var(--label);color:var(--bg);font-size:14px;text-align:center;pointer-events:none;
+}
+.rside-added:empty{display:none}
+
+/* a short window gives the results the room */
+@media (max-height:760px){
+  .rside-map{padding:8px 16px}
+  .rside-map .bodymap{width:110px}
+  .rside-map .bm-v{max-height:84px}
+  .rside-map .bm-ph{height:84px}
+  .rside-pick h3{display:none}
+  .rside-pick .chips{max-height:31px}
+}
