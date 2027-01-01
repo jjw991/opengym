@@ -30,6 +30,36 @@ A rebuild wipes anything added by hand to `frontend\dist`, such as `full-body-a1
 
 If an update breaks things: `git -C C:\Users\jwcb2\opengym\app log --oneline -5`, then `git reset --hard <previous>`, then re-run `build.ps1`. `data\` is gitignored, so a reset doesn't touch it.
 
+After pulling, check that our changes to upstream files (next section) merged cleanly, and run the tests:
+`node --test C:\Users\jwcb2\opengym\app\host\web-shim.test.mjs`, and `npm test` in `frontend`.
+
+## Our changes to upstream files
+
+Everything else we added is in files of its own, so only these can conflict.
+
+| File | What |
+|---|---|
+| `frontend\src\views\RoutineEdit.jsx` | At 1000 px and wider, shows `RoutineSide` beside the routine, and leaves out the coverage card and "Add exercise" button it replaces |
+| `frontend\src\sheets.jsx` | `ExercisePicker` is exported, and takes `rememberEq` (only the panel uses it) |
+
+Our own front end files: `components\RoutineSide.jsx` and `.css`, `lib\routine-side.js` and its test.
+If a conflict is hard to settle, take the upstream version of both files. The app then works as upstream made it.
+
+- Choosing an exercise in the panel adds it straight away, as 3 sets of 10 at no weight (cardio: 20 minutes). Click it in the routine to change that.
+- `quickEntry` in `routine-side.js` must match what `ExConfig` in `sheets.jsx` saves when nothing is changed. Check it if upstream changes that sheet.
+- The panel's last equipment filter is kept on the device (`gym_picker_eq` in localStorage), never in the synced data.
+
+## Link to another site
+
+`HOME_LINK_URL` in `app\.env` puts a "Family home" link above the app. It must be a plain `https://` address; anything else means no link, and a line in the web log.
+Without it the page goes out exactly as built. `web-shim.mjs` adds the link as it sends the page, so a rebuild can't lose it. To change it, edit `.env` and restart `opengym-web`.
+
+- It hides while a workout is running (the tab bar says "Resume"), and scrolls away with the page.
+- It isn't on the PIN page.
+- An installed phone app picks it up the next time it opens with a connection, because the service worker asks the network first.
+- **Opening the app with no connection doesn't work, with or without the link** (tested 2027-01-01 in Chrome). `frontend\public\sw.js` copies each file too late to save it, so its
+  offline copy stays empty. An app that is already open keeps working. Copying the response before `caches.open` fixes it, and was tested, but that is an upstream file and isn't changed here.
+
 ## Restore from a backup
 
 1. `pm2 stop opengym-api`

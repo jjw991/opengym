@@ -19,6 +19,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORT = +(process.env.WEB_PORT || 4200);
 const API = new URL(process.env.API_TARGET || 'http://127.0.0.1:4201');
 const DIST = path.join(ROOT, 'frontend', 'dist');
+const APP_PAGE = path.join(DIST, 'index.html');
 const MEDIA = path.join(ROOT, 'media');
 const SECURE = /^https:/i.test(process.env.ORIGIN || '') ? ' Secure;' : '';
 
@@ -132,6 +133,62 @@ function handlePin(req, res) {
   });
 }
 
+/* ---------- link to another site (optional) ----------
+ * HOME_LINK_URL in ..\.env puts a small "Family home" link above the app. Missing or not a plain https address: no link,
+ * and index.html is sent exactly as built. Added to the page on its way out, so no upstream file changes. */
+const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+function homeLinkUrl(raw) {
+  if (!raw) return '';
+  let u = null;
+  if (/^https:\/\/[^\s\\\x00-\x1f]+$/i.test(raw)) { try { u = new URL(raw); } catch { /* not an address */ } }
+  if (u && !u.username && !u.password) return u.href;
+  console.warn('[home-link] HOME_LINK_URL is not a plain https address, so there is no link');
+  return '';
+}
+const HOME_URL = homeLinkUrl((process.env.HOME_LINK_URL || '').trim());
+
+// It sits in the page and scrolls away with it, so it can't cover the tab bar, a sheet or the rest timer.
+// .start.rec is the tab bar's "Resume" button: a workout is running. An empty #root is the app still loading,
+// when that isn't known yet. 1380px is where the margin beside the app's 1080px column is wide enough for the link.
+const HOME_CSS = `<style>
+#home-link{display:flex;align-items:center;gap:8px;width:max-content;min-height:44px;box-sizing:border-box;
+  margin:env(safe-area-inset-top,0px) 0 0;padding:0 16px;font-size:14px;color:var(--label-2)}
+#home-link svg{width:16px;height:16px;color:var(--label)}
+body:not(:has(#tabbar .start.rec)) #home-link~#root #app{padding-top:0}
+body:has(#tabbar .start.rec) #home-link,body:has(#root:empty) #home-link{display:none}
+@media (min-width:1380px){
+  #home-link{position:absolute;top:12px;left:12px;margin:0}
+  body:not(:has(#tabbar .start.rec)) #home-link~#root #app{padding-top:32px}
+}
+@media print{#home-link{display:none}}
+</style>
+`;
+const HOME_TAG = `
+<a id="home-link" href="${esc(HOME_URL)}"><svg viewBox="0 0 12 12" aria-hidden="true" shape-rendering="crispEdges"><path fill="currentColor" d="M5 1h2v1h1v1h1v1h1v1h1v1H1V5h1V4h1V3h1V2h1zM2 6h8v5H7V8H5v3H2z"/></svg>Family home</a>`;
+
+// Both parts or neither: if upstream ever changes its page so they don't fit, it goes out untouched.
+function withHomeLink(html) {
+  const head = html.search(/<\/head>/i);
+  const body = html.match(/<body[^>]*>/i);
+  if (head < 0 || !body || body.index < head) return html;
+  const at = body.index + body[0].length;
+  return html.slice(0, head) + HOME_CSS + html.slice(head, body.index) + body[0] + HOME_TAG + html.slice(at);
+}
+
+function sendAppPage(req, res, file) {
+  fs.readFile(file, 'utf8', (err, html) => {
+    if (err) return notFound(req, res);
+    let body = Buffer.from(withHomeLink(html));
+    const headers = { 'Content-Type': TYPES['.html'], 'Cache-Control': 'no-cache, must-revalidate', 'Vary': 'Accept-Encoding' };
+    if (body.length >= 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      body = zlib.gzipSync(body);
+      headers['Content-Encoding'] = 'gzip';
+    }
+    res.writeHead(200, { ...headers, 'Content-Length': body.length });
+    res.end(req.method === 'HEAD' ? undefined : body);
+  });
+}
+
 /* ---------- static ---------- */
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -150,6 +207,7 @@ function within(base, rel) {
 }
 
 function sendFile(req, res, file) {
+  if (HOME_URL && file === APP_PAGE) return sendAppPage(req, res, file);
   fs.stat(file, (err, st) => {
     if (err || !st.isFile()) return notFound(req, res);
     const ext = path.extname(file).toLowerCase();
