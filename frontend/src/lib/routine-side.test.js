@@ -27,14 +27,17 @@ describe('pickGuard', () => {
 })
 
 describe('rowKeys', () => {
-  const press = (key, repeat = false) => {
+  const press = (key, repeat = false, sheet = null) => {
     let clicks = 0, stopped = 0
-    rowKeys.onKeyDown({ key, repeat, preventDefault: () => stopped++, currentTarget: { click: () => clicks++ } })
+    rowKeys.onKeyDown({ key, repeat, preventDefault: () => stopped++, currentTarget: { click: () => clicks++, ownerDocument: { querySelector: () => sheet } } })
     return [clicks, stopped]
   }
   it('chooses on Enter and Space, once while held, and leaves other keys alone', () => {
     expect(press('Enter')).toEqual([1, 1]); expect(press(' ')).toEqual([1, 1])
     expect(press('Enter', true)).toEqual([0, 1]); expect(press('Tab')).toEqual([0, 0])
+  })
+  it('does nothing behind an open sheet', () => {
+    expect(press('Enter', false, {})).toEqual([0, 1])
   })
 })
 

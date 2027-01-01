@@ -20,12 +20,13 @@ export function pickGuard(ms = 600) {
 }
 
 // Lets a clickable row be reached with Tab and chosen with Enter or Space.
+// Not while a sheet is open: sheets don't take the focus, so the rows behind one can still get the key.
 export const rowKeys = {
   role: 'button', tabIndex: 0,
   onKeyDown: e => {
     if (e.key !== 'Enter' && e.key !== ' ') return
     e.preventDefault()
-    if (!e.repeat) e.currentTarget.click()
+    if (!e.repeat && !e.currentTarget.ownerDocument.querySelector('.mback')) e.currentTarget.click()
   }
 }
 
