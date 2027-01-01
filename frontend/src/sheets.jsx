@@ -20,7 +20,7 @@ import { buildPlanBundle, parsePlan, mergePlan, printPlan } from './lib/plan-sha
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP } from './lib/onerm.js'
 import { nextPrescription, applyPrescription, policyFor, defaultIncrement, POLICIES_FOR, POLICY_NAME, POLICY_DESC } from './lib/progression.js'
 import { MOBILE, shareExport } from './lib/mobile.js'
-import { loadEq, saveEq } from './lib/routine-side.js'
+import { loadEq, saveEq, rowKeys } from './lib/routine-side.js'
 
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
@@ -412,12 +412,14 @@ function usageMap(st) {
 // `rememberEq`: start from, and keep, the equipment last used on this device (routine editor panel).
 export function ExercisePicker({ onPick, rememberEq }) {
   const st = useStore(s => s.S)
-  const usage = usageMap(st)
+  const live = usageMap(st)
+  const [kept, setKept] = useState(null)    // panel only: "Chosen" holds still while you add from it
+  const usage = kept || live
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')          // '' = all, '★' = chosen, else a body part
   const [eq, setEqOnly] = useState(rememberEq ? loadEq : '')   // '' = any equipment
   const setEq = v => { setEqOnly(v); if (rememberEq) saveEq(v) }
-  const pickBp = v => { setBp(v); if (!rememberEq) setEq(''); setShown(50) }
+  const pickBp = v => { setBp(v); if (rememberEq) setKept(v === '★' ? live : null); else setEq(''); setShown(50) }
   const [shown, setShown] = useState(50)
   const ql = q.toLowerCase().trim()
   const all = allExercises(st)
@@ -444,11 +446,11 @@ export function ExercisePicker({ onPick, rememberEq }) {
       {eqOpts.map(x => <button key={x} className={'chip' + (eqOn === x ? ' on' : '')} onClick={() => { setEq(x); setShown(50) }}>{t(x)}</button>)}
     </div>}
     <div className="list">
-      {bp !== '★' && <div className="item" onClick={() => customExSheet(null, ex => onPick(ex), q.trim())}>
+      {bp !== '★' && <div className="item" {...(rememberEq && rowKeys)} onClick={() => customExSheet(null, ex => onPick(ex), q.trim())}>
         <div className="thumb thumb-x"><Icon name="sparkles" /></div>
         <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, no animation')}</div></div><Icon name="plus" className="chev" />
       </div>}
-      {f.slice(0, shown).map(e => <div key={e.id} className="item" onClick={() => onPick(e)}>
+      {f.slice(0, shown).map(e => <div key={e.id} className="item" {...(rememberEq && rowKeys)} onClick={() => onPick(e)}>
         <Thumb ex={e} /><div className="grow"><div className="tt capitalize">{e.n}</div><div className="ss capitalize">{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
         {usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}<Icon name="plus" className="chev" />
       </div>)}

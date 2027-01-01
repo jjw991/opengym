@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { ExercisePicker } from '../sheets.jsx'
 import { t } from '../lib/i18n.js'
+import { pickGuard } from '../lib/routine-side.js'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
 import BodyMap from './BodyMap.jsx'
 import './RoutineSide.css'
@@ -14,7 +15,7 @@ export const useWide = () => useSyncExternalStore(subscribe, () => !!mq?.matches
 // exercise picker, both always in view. Choosing an exercise adds it straight away.
 export default function RoutineSide({ routine, body, onAdd }) {
   const box = useRef(null)
-  const last = useRef({ id: null, at: 0 })
+  const [fresh] = useState(() => pickGuard())
   const [added, setAdded] = useState('')
   useEffect(() => {
     if (!added) return
@@ -23,9 +24,7 @@ export default function RoutineSide({ routine, body, onAdd }) {
   }, [added])
 
   const pick = ex => {
-    const now = Date.now()
-    if (last.current.id === ex.id && now - last.current.at < 600) return   // a double click is one add
-    last.current = { id: ex.id, at: now }
+    if (!fresh(performance.now())) return   // a double click is one add
     onAdd(ex)
     setAdded(t('“{0}” added to {1}', ex.n, routine.name))
   }
@@ -34,13 +33,14 @@ export default function RoutineSide({ routine, body, onAdd }) {
 
   const load = loadOfRoutine(routine)
   return <aside className="rside">
-    {routine.ex.length > 0 && <div className="card rside-map">
+    {/* there, at the same height, for an empty routine too: nothing below may move when you add */}
+    <div className="card rside-map">
       <BodyMap load={load} body={body} />
       <div className="grow">
         <h2>{t('What this session hits')}</h2>
         <div className="mchips">{rankOf(load).worked.slice(0, 6).map(m => <span key={m} className="mchip">{t(MUSCLE_NAME[m])}</span>)}</div>
       </div>
-    </div>}
+    </div>
     <div className="card rside-pick" ref={box} onInput={toTop} onClick={e => { if (e.target.closest('.chip')) toTop() }}>
       <ExercisePicker onPick={pick} rememberEq />
       <div className="rside-added" role="status">{added}</div>

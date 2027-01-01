@@ -40,7 +40,7 @@ Everything else we added is in files of its own, so only these can conflict.
 | File | What |
 |---|---|
 | `frontend\src\views\RoutineEdit.jsx` | At 1000 px and wider, shows `RoutineSide` beside the routine, and leaves out the coverage card and "Add exercise" button it replaces |
-| `frontend\src\sheets.jsx` | `ExercisePicker` is exported, and takes `rememberEq` (only the panel uses it) |
+| `frontend\src\sheets.jsx` | `ExercisePicker` is exported, and takes `rememberEq` (only the panel uses it). With it, "Chosen" keeps its order while you add, and the rows work from the keyboard |
 
 Our own front end files: `components\RoutineSide.jsx` and `.css`, `lib\routine-side.js` and its test.
 If a conflict is hard to settle, take the upstream version of both files. The app then works as upstream made it.

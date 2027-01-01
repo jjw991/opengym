@@ -12,6 +12,23 @@ export function saveEq(v) {
   try { if (v) localStorage.setItem(EQ_KEY, v); else localStorage.removeItem(EQ_KEY) } catch (e) { /* not remembered */ }
 }
 
+// One add per burst of clicks. Anything sooner than `ms` after the last click is ignored, whichever row it lands on,
+// and an ignored click restarts the wait, so a run of quick clicks is still one add.
+export function pickGuard(ms = 600) {
+  let last = -Infinity
+  return now => { const ok = now - last >= ms; last = now; return ok }
+}
+
+// Lets a clickable row be reached with Tab and chosen with Enter or Space.
+export const rowKeys = {
+  role: 'button', tabIndex: 0,
+  onKeyDown: e => {
+    if (e.key !== 'Enter' && e.key !== ' ') return
+    e.preventDefault()
+    if (!e.repeat) e.currentTarget.click()
+  }
+}
+
 // The entry you get by opening the config sheet for a new exercise and saving it untouched.
 // Keep in step with ExConfig's save() in sheets.jsx.
 export function quickEntry(id, routine) {

@@ -1,5 +1,6 @@
 /* Routine editor at 1000px and up: the routine on the left, this panel fixed on the right.
    Only RoutineEdit uses these classes, and only when the screen is wide. */
+html:has(.redit){scrollbar-gutter:stable}   /* a longer routine must not nudge the panel sideways */
 .redit{--side:min(520px,50%);padding-right:calc(var(--side) + 16px)}
 #app .redit .list{display:flex;flex-direction:column}
 .rside{
@@ -10,11 +11,11 @@
 body.resting .rside{height:calc(100vh - 236px)}   /* clear of the rest timer */
 .rside .card{margin:0}
 
-.rside-map{flex:none;display:flex;align-items:center;gap:16px;padding:12px 16px}
+.rside-map{flex:none;height:162px;display:flex;align-items:center;gap:16px;padding:12px 16px}
 .rside-map .bodymap{flex:none;width:170px}
 .rside-map .bm-v{max-height:130px}
 .rside-map .bm-ph{height:130px}
-.rside-map .grow{flex:1;min-width:0}
+.rside-map .grow{flex:1;min-width:0;max-height:100%;overflow:hidden}
 .rside-map h2{margin-bottom:8px}
 
 .rside-pick{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:14px 14px 0}
@@ -23,11 +24,13 @@ body.resting .rside{height:calc(100vh - 236px)}   /* clear of the rest timer */
 .rside-pick .input{padding-top:10px;padding-bottom:10px;font-size:15px}
 /* no swiping with a mouse, so the filters wrap instead of scrolling sideways */
 .rside-pick .chips{flex:none;flex-wrap:wrap;gap:5px;max-height:64px;overflow:hidden auto;scrollbar-width:thin}
+.rside-pick .search+.chips{height:64px;align-content:flex-start}   /* "Chosen" joins this row with the first exercise ever added */
 .rside-pick .chips::-webkit-scrollbar{display:block}
 .rside-pick .chip{padding:5px 10px;font-size:13px;background:var(--surface-2)}
 .rside-pick .chip.on{background:var(--acc)}
 .rside-pick .list{flex:1;min-height:0;overflow-y:auto;gap:2px;overscroll-behavior:contain}
 .rside-pick .item{flex:none;min-height:52px;padding:5px 8px;cursor:pointer}
+.rside-pick .item:focus-visible{outline-offset:-3px;border-radius:var(--r)}
 .rside-pick .item:hover{background:var(--surface-2)}
 .rside-pick .thumb{width:42px;height:42px}
 .rside-pick .btn{flex:none;margin-bottom:6px;padding:7px;font-size:15px}
@@ -39,10 +42,10 @@ body.resting .rside{height:calc(100vh - 236px)}   /* clear of the rest timer */
 
 /* a short window gives the results the room */
 @media (max-height:760px){
-  .rside-map{padding:8px 16px}
+  .rside-map{height:116px;padding:8px 16px}
   .rside-map .bodymap{width:110px}
   .rside-map .bm-v{max-height:84px}
   .rside-map .bm-ph{height:84px}
   .rside-pick h3{display:none}
-  .rside-pick .chips{max-height:31px}
+  .rside-pick .chips,.rside-pick .search+.chips{max-height:31px}
 }
